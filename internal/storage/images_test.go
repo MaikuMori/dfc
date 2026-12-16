@@ -31,8 +31,8 @@ func TestResolveImage(t *testing.T) {
 	cases := map[string]string{
 		"assets/a.png":        filepath.Join("/data", "projects", "p", "assets", "a.png"),
 		"assets/my%20pic.png": filepath.Join("/data", "projects", "p", "assets", "my pic.png"),
-		"/abs/x.png":          "/abs/x.png",
-		"file:///tmp/f.png":   "/tmp/f.png",
+		"/abs/x.png":          filepath.FromSlash("/abs/x.png"),
+		"file:///tmp/f.png":   filepath.FromSlash("/tmp/f.png"),
 	}
 	for dest, want := range cases {
 		if got := ResolveImage(task, dest); got != want {

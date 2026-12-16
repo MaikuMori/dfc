@@ -3,6 +3,7 @@ package storage
 import (
 	"net/url"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	"github.com/yuin/goldmark/v2/ast"
@@ -89,14 +90,25 @@ func isLocalDest(dest string) bool {
 func ResolveImage(taskPath, dest string) string {
 	if u, err := url.Parse(dest); err == nil {
 		if u.Scheme == "file" {
-			return u.Path
+			return fromFileURLPath(u.Path)
 		}
 		if p, err := url.PathUnescape(dest); err == nil {
 			dest = p
 		}
 	}
-	if filepath.IsAbs(dest) {
-		return dest
+	p := filepath.FromSlash(dest)
+	// A leading slash is rooted even where filepath.IsAbs wants a drive letter.
+	if filepath.IsAbs(p) || strings.HasPrefix(dest, "/") {
+		return p
 	}
-	return filepath.Join(filepath.Dir(taskPath), dest)
+	return filepath.Join(filepath.Dir(taskPath), p)
+}
+
+// fromFileURLPath turns a file URL's path into a local one: on Windows
+// "/C:/x" names "C:\x".
+func fromFileURLPath(p string) string {
+	if runtime.GOOS == "windows" && len(p) >= 3 && p[0] == '/' && p[2] == ':' {
+		p = p[1:]
+	}
+	return filepath.FromSlash(p)
 }
