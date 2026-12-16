@@ -151,10 +151,22 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	}
+	switch msg := msg.(type) {
+	case tea.ImageSupportMsg:
+		if setCellSize(msg.CellWidth, msg.CellHeight) {
+			m.relayout()
+		}
+		return m, nil
+	case imageDecodedMsg:
+		return m, nil
+	}
 	next, cmd := m.update(msg)
 	nm, ok := next.(Model)
 	if !ok {
 		return next, cmd
+	}
+	if dc := decodeImages(nm.pendingImagePaths()); dc != nil {
+		cmd = tea.Batch(cmd, dc)
 	}
 	if nm.cursor >= 0 && nm.cursor < len(nm.tasks) {
 		nm.readIDs[nm.tasks[nm.cursor].ID] = true
@@ -367,6 +379,7 @@ func (m Model) View() tea.View {
 
 	b.WriteString(m.footer())
 	v.SetContent(b.String())
+	v.Images = m.viewImages()
 	return v
 }
 

@@ -86,7 +86,10 @@ var markdownCache struct {
 	id       string
 	modified time.Time
 	width    int
+	cellW    int
+	cellH    int
 	body     string
+	slots    []imageSlot
 }
 
 // renderList returns the body of the list area and a parallel slice of
@@ -229,6 +232,14 @@ func renderRow(t storage.Task, prefix string, cursor, unread bool, width int, ta
 	if trailer == "" && hasDetails {
 		trailer = iconHasDetails
 	}
+	// Images supersede the bare "…" dot but ride along with a progress badge.
+	if hasLocalImages(t) {
+		if trailer == iconHasDetails {
+			trailer = iconHasImage
+		} else {
+			trailer += " " + iconHasImage
+		}
+	}
 
 	// Reserve room for the tag group and trailer (each as " " + text) so the
 	// title wraps before them, never past them. Otherwise a full-width title
@@ -336,10 +347,12 @@ func renderTaskMarkdown(t storage.Task, prefix string, width int, tags []string)
 	if mdWidth < 20 {
 		return renderRow(t, prefix, false, false, width, tags)
 	}
-	rendered := cachedMarkdown(t, mdWidth)
+	rendered, slots := cachedMarkdown(t, mdWidth)
 	if rendered == "" {
+		setExpandedImages(t, 0, nil)
 		return renderRow(t, prefix, false, false, width, tags)
 	}
+	setExpandedImages(t, iconWidth+prefixWidth, slots)
 
 	icon := iconOpen
 	if t.Status == storage.StatusDone {
@@ -368,32 +381,40 @@ func renderTaskMarkdown(t storage.Task, prefix string, width int, tags []string)
 }
 
 // cachedMarkdown returns the glamour-rendered body for t at the given
-// width, reusing the previous result when (id, modified, width) match. The
-// returned string has already been passed through stripCommonLeadingSpaces.
-func cachedMarkdown(t storage.Task, width int) string {
+// width and where its images sit, reusing the previous result when the task,
+// width and cell size match. The returned string has already been passed
+// through stripCommonLeadingSpaces.
+func cachedMarkdown(t storage.Task, width int) (string, []imageSlot) {
+	cw, ch := currentCellSize()
 	markdownCache.Lock()
 	defer markdownCache.Unlock()
 	if markdownCache.id == t.ID &&
 		markdownCache.modified.Equal(t.Modified) &&
 		markdownCache.width == width &&
+		markdownCache.cellW == cw && markdownCache.cellH == ch &&
 		markdownCache.body != "" {
-		return markdownCache.body
+		return markdownCache.body, markdownCache.slots
 	}
+	details, slotPaths := imageSource(t)
 	src := "# " + t.Description
-	if details := strings.TrimSpace(t.Details); details != "" {
+	if details = strings.TrimSpace(details); details != "" {
 		src += "\n\n" + details
 	}
 	out := renderMarkdown(src, width)
+	var slots []imageSlot
 	if out != "" {
 		out = stripCommonLeadingSpaces(out)
+		out, slots = placeImageSlots(out, slotPaths, width)
 		out = dimDoneTasks(out, storage.CheckedItems(t.Details))
 		out = pillTags(out)
 	}
 	markdownCache.id = t.ID
 	markdownCache.modified = t.Modified
 	markdownCache.width = width
+	markdownCache.cellW, markdownCache.cellH = cw, ch
 	markdownCache.body = out
-	return out
+	markdownCache.slots = slots
+	return out, slots
 }
 
 // stripCommonLeadingSpaces removes the longest leading-space prefix shared

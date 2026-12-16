@@ -63,6 +63,7 @@ const (
 	iconDone       = "✓"
 	iconUnread     = "•" // takes the space after the status icon, so text never shifts
 	iconHasDetails = "…" // 1-char hint that the row has expandable content
+	iconHasImage   = "▣" // the row's details hold an image
 )
 
 // _ asserts that colorFg etc. resolve to the color.Color interface; lipgloss
