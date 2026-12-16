@@ -230,6 +230,7 @@ func renderMarkdown(src string, width int) string {
 		glamour.WithStyles(markdownStyles),
 		glamour.WithWordWrap(width),
 		glamour.WithEmoji(),
+		glamour.WithHyperlinkMode(ansi.HyperlinkModeInline),
 	)
 	if err != nil {
 		return src
