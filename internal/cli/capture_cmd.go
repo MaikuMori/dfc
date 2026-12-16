@@ -103,7 +103,7 @@ func (c *CaptureCmd) Run() error {
 		return writeJSON(os.Stdout, taskOut(res.Task))
 	}
 	if res.NewProject {
-		fmt.Println("captured · new project")
+		fmt.Println("captured in a new project")
 	} else {
 		fmt.Println("captured")
 	}
