@@ -133,12 +133,15 @@ func subscribeIfLive(w *watch.Watcher) <-chan watch.Event {
 }
 
 func (m Model) Init() tea.Cmd {
+	// Image support also decides how links render, so ask before the first
+	// task expands rather than when the first image shows.
+	cmds := []tea.Cmd{waitForChange(m.watchSub), tea.RequestImageSupport}
 	if m.res != nil && !m.res.ticking {
 		m.res.ticking = true
 		m.res.pending = m.currentState()
-		return tea.Batch(waitForChange(m.watchSub), saveTick())
+		cmds = append(cmds, saveTick())
 	}
-	return waitForChange(m.watchSub)
+	return tea.Batch(cmds...)
 }
 
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -151,10 +154,22 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	}
+	switch msg := msg.(type) {
+	case tea.ImageSupportMsg:
+		if setImageSupport(msg) {
+			m.relayout()
+		}
+		return m, nil
+	case imageDecodedMsg:
+		return m, nil
+	}
 	next, cmd := m.update(msg)
 	nm, ok := next.(Model)
 	if !ok {
 		return next, cmd
+	}
+	if dc := decodeImages(nm.pendingImagePaths()); dc != nil {
+		cmd = tea.Batch(cmd, dc)
 	}
 	if nm.cursor >= 0 && nm.cursor < len(nm.tasks) {
 		nm.readIDs[nm.tasks[nm.cursor].ID] = true
@@ -367,6 +382,7 @@ func (m Model) View() tea.View {
 
 	b.WriteString(m.footer())
 	v.SetContent(b.String())
+	v.Images = m.viewImages()
 	return v
 }
 

@@ -26,3 +26,6 @@ coverage.html
 # OS
 .DS_Store
 Thumbs.db
+
+# Intermediate output of `just social`, deleted once social.png is built.
+docs/assets/social.gif

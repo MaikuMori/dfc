@@ -73,6 +73,13 @@ func TestSplitHeading(t *testing.T) {
 		{"leading blanks", "\n\n  buy milk  \n\ndetails", "buy milk", "details"},
 		{"body with blank line", "title\n\nbody1\n\nbody2", "title", "body1\n\nbody2"},
 		{"trailing whitespace stripped", "title\nbody\n  \n\n", "title", "body"},
+		{"atx heading", "# Title\n\nbody", "Title", "body"},
+		{"deeper atx heading", "### Title", "Title", ""},
+		{"closing hashes", "## Title ##", "Title", ""},
+		{"hash inside closing word kept", "# C#", "C#", ""},
+		{"leading tag kept", "#idea buy milk", "#idea buy milk", ""},
+		{"seven hashes is not a heading", "####### x", "####### x", ""},
+		{"empty heading skipped", "#\n\nreal title\nbody", "real title", "body"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
