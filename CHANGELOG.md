@@ -7,6 +7,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 Release notes are managed via [changie](https://changie.dev). Add an entry with `changie new` rather than editing this file by hand; the file is regenerated on release.
 
 
+## [v0.8.0] - 2026-12-16
+
+### Added
+
+- Expanded tasks show local images; rows with an image are marked ▣
+
+### Changed
+
+- Links in expanded tasks show as clickable text, without the raw URL on terminals with Kitty graphics
+
+### Fixed
+
+- Captured text that starts with a markdown heading keeps only the heading text as its description
 ## [v0.7.0] - 2026-11-26
 
 ### Added
