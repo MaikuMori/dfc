@@ -218,19 +218,25 @@ func normalizeSpaces(s string) string {
 
 // renderMarkdown turns the given markdown source into a styled, word-wrapped
 // terminal string suitable for inline embedding. It returns the source
-// unchanged on render failure rather than swallowing the content.
-func renderMarkdown(src string, width int) string {
+// unchanged on render failure rather than swallowing the content. With
+// inlineLinks a link shows only its text, hyperlinked; otherwise the URL
+// follows it.
+func renderMarkdown(src string, width int, inlineLinks bool) string {
 	if strings.TrimSpace(src) == "" {
 		return ""
 	}
 	if width < 20 {
 		width = 20
 	}
+	links := ansi.HyperlinkModeAuto
+	if inlineLinks {
+		links = ansi.HyperlinkModeInline
+	}
 	r, err := glamour.NewTermRenderer(
 		glamour.WithStyles(markdownStyles),
 		glamour.WithWordWrap(width),
 		glamour.WithEmoji(),
-		glamour.WithHyperlinkMode(ansi.HyperlinkModeInline),
+		glamour.WithHyperlinkMode(links),
 	)
 	if err != nil {
 		return src

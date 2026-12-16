@@ -24,30 +24,41 @@ const maxImageRows = 20
 // glamour; the rendered line that carries it becomes the image's rows.
 const imageSlotMarker = "dfcimageslot"
 
-// cellSize is the terminal cell size in pixels, which fixes an image's shape
-// in cells. Bubble Tea assumes 10x20 until the terminal reports otherwise.
-var cellSize = struct {
-	sync.Mutex
-	w, h int
-}{w: 10, h: 20}
-
-func currentCellSize() (int, int) {
-	cellSize.Lock()
-	defer cellSize.Unlock()
-	return cellSize.w, cellSize.h
+// termCaps is what the terminal reported about drawing images. The cell size
+// in pixels fixes an image's shape in cells; Bubble Tea assumes 10x20 until
+// the terminal says otherwise.
+type termCaps struct {
+	cellW, cellH int
+	// inlineLinks hides a link's URL behind its text. No query reports OSC 8
+	// support, but every terminal with Kitty graphics has it, while some
+	// Sixel terminals (xterm) don't.
+	inlineLinks bool
 }
 
-// setCellSize records the reported cell size and says whether it changed.
-func setCellSize(w, h int) bool {
-	if w <= 0 || h <= 0 {
+var currentTermCaps = struct {
+	sync.Mutex
+	termCaps
+}{termCaps: termCaps{cellW: 10, cellH: 20}}
+
+func termCapsNow() termCaps {
+	currentTermCaps.Lock()
+	defer currentTermCaps.Unlock()
+	return currentTermCaps.termCaps
+}
+
+// setImageSupport records the terminal's image support and says whether
+// anything that affects rendering changed.
+func setImageSupport(msg tea.ImageSupportMsg) bool {
+	c := termCaps{cellW: msg.CellWidth, cellH: msg.CellHeight, inlineLinks: msg.Protocol == tea.ImageProtocolKitty}
+	currentTermCaps.Lock()
+	defer currentTermCaps.Unlock()
+	if c.cellW <= 0 || c.cellH <= 0 {
+		c.cellW, c.cellH = currentTermCaps.cellW, currentTermCaps.cellH
+	}
+	if c == currentTermCaps.termCaps {
 		return false
 	}
-	cellSize.Lock()
-	defer cellSize.Unlock()
-	if cellSize.w == w && cellSize.h == h {
-		return false
-	}
-	cellSize.w, cellSize.h = w, h
+	currentTermCaps.termCaps = c
 	return true
 }
 
@@ -154,7 +165,8 @@ type imageSlot struct {
 // imageBox sizes an image of w x h pixels in cells: natural size where it
 // fits, shrunk to maxCols wide and maxImageRows tall otherwise.
 func imageBox(w, h, maxCols int) (cols, rows int) {
-	cw, ch := currentCellSize()
+	caps := termCapsNow()
+	cw, ch := caps.cellW, caps.cellH
 	cols = (w + cw - 1) / cw
 	if cols > maxCols {
 		cols = maxCols

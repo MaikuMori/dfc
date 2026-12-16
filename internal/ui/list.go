@@ -86,8 +86,7 @@ var markdownCache struct {
 	id       string
 	modified time.Time
 	width    int
-	cellW    int
-	cellH    int
+	caps     termCaps
 	body     string
 	slots    []imageSlot
 }
@@ -382,16 +381,16 @@ func renderTaskMarkdown(t storage.Task, prefix string, width int, tags []string)
 
 // cachedMarkdown returns the glamour-rendered body for t at the given
 // width and where its images sit, reusing the previous result when the task,
-// width and cell size match. The returned string has already been passed
+// width and terminal caps match. The returned string has already been passed
 // through stripCommonLeadingSpaces.
 func cachedMarkdown(t storage.Task, width int) (string, []imageSlot) {
-	cw, ch := currentCellSize()
+	caps := termCapsNow()
 	markdownCache.Lock()
 	defer markdownCache.Unlock()
 	if markdownCache.id == t.ID &&
 		markdownCache.modified.Equal(t.Modified) &&
 		markdownCache.width == width &&
-		markdownCache.cellW == cw && markdownCache.cellH == ch &&
+		markdownCache.caps == caps &&
 		markdownCache.body != "" {
 		return markdownCache.body, markdownCache.slots
 	}
@@ -400,7 +399,7 @@ func cachedMarkdown(t storage.Task, width int) (string, []imageSlot) {
 	if details = strings.TrimSpace(details); details != "" {
 		src += "\n\n" + details
 	}
-	out := renderMarkdown(src, width)
+	out := renderMarkdown(src, width, caps.inlineLinks)
 	var slots []imageSlot
 	if out != "" {
 		out = stripCommonLeadingSpaces(out)
@@ -411,7 +410,7 @@ func cachedMarkdown(t storage.Task, width int) (string, []imageSlot) {
 	markdownCache.id = t.ID
 	markdownCache.modified = t.Modified
 	markdownCache.width = width
-	markdownCache.cellW, markdownCache.cellH = cw, ch
+	markdownCache.caps = caps
 	markdownCache.body = out
 	markdownCache.slots = slots
 	return out, slots
