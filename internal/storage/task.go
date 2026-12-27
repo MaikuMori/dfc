@@ -51,37 +51,6 @@ func Checkboxes(body string) (done, total int) {
 	return done, total
 }
 
-// CheckedItems returns the text of each checked GFM task-list item in a
-// markdown body, whitespace-collapsed, in document order. The expanded TUI
-// view uses these to identify which rendered lines belong to a completed
-// sub-task — so it can dim a whole item (including wrapped continuation lines)
-// without misclassifying prose or a heading that merely starts with a check
-// glyph.
-func CheckedItems(body string) []string {
-	if !strings.Contains(body, "[x]") && !strings.Contains(body, "[X]") {
-		return nil
-	}
-	src := []byte(body)
-	doc := taskListParser.Parse(src)
-	var items []string
-	_ = ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
-		if !entering {
-			return ast.WalkContinue, nil
-		}
-		// The item's first child is the text block holding its own text; any
-		// nested sub-list is a sibling block.
-		if status, ok := extension.TaskStatusOf(n); ok && status == extension.TaskStatusCompleted {
-			if p := n.FirstChild(); p != nil {
-				if txt := strings.Join(strings.Fields(inlineText(src, p)), " "); txt != "" {
-					items = append(items, txt)
-				}
-			}
-		}
-		return ast.WalkContinue, nil
-	})
-	return items
-}
-
 type Status string
 
 const (

@@ -404,7 +404,7 @@ func cachedMarkdown(t storage.Task, width int) (string, []imageSlot) {
 	if out != "" {
 		out = stripCommonLeadingSpaces(out)
 		out, slots = placeImageSlots(out, slotPaths, width)
-		out = dimDoneTasks(out, storage.CheckedItems(t.Details))
+		out = dimDoneTasks(out)
 		out = pillTags(out)
 	}
 	markdownCache.id = t.ID
