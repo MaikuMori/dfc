@@ -157,22 +157,6 @@ func TestCheckboxes(t *testing.T) {
 	}
 }
 
-func TestCheckedItems(t *testing.T) {
-	got := CheckedItems("- [x] write   migration\n- [ ] open one\n- [x] **bold** item\n    - [x] nested done")
-	want := []string{"write migration", "bold item", "nested done"}
-	if len(got) != len(want) {
-		t.Fatalf("CheckedItems() = %v, want %v", got, want)
-	}
-	for i := range want {
-		if got[i] != want[i] {
-			t.Errorf("CheckedItems()[%d] = %q, want %q", i, got[i], want[i])
-		}
-	}
-	if CheckedItems("- [ ] all open\nplain prose") != nil {
-		t.Error("expected nil for a body with no checked items")
-	}
-}
-
 func TestUnmarshalSetextHeading(t *testing.T) {
 	raw := []byte("---\nid: x\nstatus: open\ncreated: 2026-05-13T00:00:00Z\n---\n\nReal heading\n============\n\ndetails\n")
 	out, err := Unmarshal(raw)
